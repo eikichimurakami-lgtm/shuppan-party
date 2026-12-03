@@ -38,7 +38,7 @@
 
 ```javascript
 const SHEET_NAME = '申込リスト';
-const HEADERS = ['受付日時', 'お名前', 'ふりがな', 'メールアドレス', '参加人数', 'ご関係', 'メッセージ'];
+const HEADERS = ['受付日時', '氏名', '電話番号', '著者とのご関係'];
 
 function doPost(e) {
   const p = e.parameter || {};
@@ -47,18 +47,26 @@ function doPost(e) {
   if (p.website) return json({ ok: true });
 
   // 必須チェック
-  if (!p.name || !p.email) return json({ ok: false, error: 'required' });
+  if (!p.name) return json({ ok: false, error: 'required' });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-    if (sh.getLastRow() === 0) sh.appendRow(HEADERS);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(HEADERS);
+    } else {
+      // 見出し行が古い項目のままなら、新しい見出しに書き換える
+      const head = sh.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+      if (head.join('\t') !== HEADERS.join('\t')) {
+        sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), HEADERS.length)).clearContent();
+        sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+      }
+    }
     sh.appendRow([
       new Date(),
-      clean(p.name), clean(p.kana), clean(p.email),
-      Number(p.count) || 1, clean(p.relation), clean(p.message),
+      clean(p.name), asText(p.phone), clean(p.relation),
     ]);
   } finally {
     lock.releaseLock();
@@ -70,6 +78,12 @@ function doPost(e) {
 function clean(v) {
   const s = String(v || '').trim().slice(0, 1000);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+// 電話番号は先頭の 0 が消えないよう文字列として保存する
+function asText(v) {
+  const s = String(v || '').trim().slice(0, 50);
+  return s ? "'" + s : '';
 }
 
 function json(o) {
@@ -84,16 +98,11 @@ function json(o) {
 
 ```html
 <form id="apply-form" class="apply-form" novalidate>
-  <label>お名前<span class="req">必須</span><input name="name" required autocomplete="name"></label>
-  <label>ふりがな<input name="kana"></label>
-  <label>メールアドレス<span class="req">必須</span><input name="email" type="email" required autocomplete="email"></label>
-  <label>参加人数
-    <select name="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+  <label>氏名<span class="req">必須</span><input name="name" required autocomplete="name"></label>
+  <label>電話番号（任意）<input name="phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+  <label>著者とのご関係
+    <select name="relation"><option value="">選択してください</option><option>フコク生命グループ</option><option>信用金庫</option><option>その他のお仕事関係</option><option>総社高校同窓会</option><option>武蔵大学同窓会</option><option>武蔵大学剣友会</option><option>その他のご友人</option><option>ご家族・親族</option><option>その他</option></select>
   </label>
-  <label>守安さんとのご関係
-    <select name="relation"><option>お仕事関係</option><option>剣友会</option><option>ご友人・ご家族</option><option>その他</option></select>
-  </label>
-  <label>ひとことメッセージ（任意）<textarea name="message" rows="3"></textarea></label>
   <!-- ボット対策の隠し欄（人間には見えない） -->
   <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <button type="submit" class="btn go big">参加を申し込む</button>
@@ -143,6 +152,8 @@ function json(o) {
 - スマホ表示を優先する（入力欄は横幅いっぱい、フォントは16px以上にしてiOSの自動ズームを防ぐ）
 - `p.note` の「上のボタンから」という文言は、フォームに合わせて調整する
 
+> 入力項目（2026-12-03 変更）：氏名（必須）・電話番号（任意）・著者とのご関係（プルダウン、任意）
+
 ### 5. 動作確認
 
 - [ ] ローカルで HTML を開いてテスト送信し、スプシに1行追加されることを確認する
@@ -160,4 +171,3 @@ function json(o) {
 - 申込者への受付メールの自動返信を入れるか（入れる場合は `doPost` 内で `MailApp.sendEmail`。無料アカウントは1日100通程度が上限）
 - 主催側への新着通知を入れるか（メール、Slack など）
 - 申込の締切日を設けるか（設ける場合は GAS 側で日付チェックし、HTML 側にも締切の表示を入れる）
-- 入力項目の最終確認（人数の上限、「ご関係」の選択肢）

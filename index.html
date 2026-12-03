@@ -255,16 +255,11 @@ section.msg{padding-left:18px;padding-right:16px}
 <a class="btn acc" href="https://www.musashi.ac.jp/access/access.html" target="_blank" rel="noopener">会場へのアクセス<small>武蔵大学ホームページ（アクセスマップ）</small></a>
 </div></section>
 <section class="apply"><div class="gift"><div class="g1">ご参加の方に</div><div class="g2">『がんとお金の、ほんとうの話』を</div><div class="g3">1冊お贈りします</div><div class="g4">会費をいただいた人数分を、当日会場でお渡しします</div></div><form id="apply-form" class="apply-form" novalidate>
-  <label>お名前<span class="req">必須</span><input name="name" required autocomplete="name"></label>
-  <label>ふりがな<input name="kana"></label>
-  <label>メールアドレス<span class="req">必須</span><input name="email" type="email" required autocomplete="email" inputmode="email"></label>
-  <label>参加人数
-    <select name="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+  <label>氏名<span class="req">必須</span><input name="name" required autocomplete="name"></label>
+  <label>電話番号（任意）<input name="phone" type="tel" autocomplete="tel" inputmode="tel"></label>
+  <label>著者とのご関係
+    <select name="relation"><option value="">選択してください</option><option>フコク生命グループ</option><option>信用金庫</option><option>その他のお仕事関係</option><option>総社高校同窓会</option><option>武蔵大学同窓会</option><option>武蔵大学剣友会</option><option>その他のご友人</option><option>ご家族・親族</option><option>その他</option></select>
   </label>
-  <label>守安さんとのご関係
-    <select name="relation"><option>お仕事関係</option><option>剣友会</option><option>ご友人・ご家族</option><option>その他</option></select>
-  </label>
-  <label>ひとことメッセージ（任意）<textarea name="message" rows="3"></textarea></label>
   <!-- ボット対策の隠し欄（人間には見えない） -->
   <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <button type="submit" class="btn go big">参加を申し込む</button>
